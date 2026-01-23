@@ -5,9 +5,11 @@ import { toast } from "react-toastify";
 import {
   useGetProductDetailsQuery,
   useCreateReviewMutation,
+  useGetRelatedProductsQuery,
 } from "../../redux/api/productApiSlice";
 import Loader from "../../components/Loader";
 import Message from "../../components/Message";
+import SmallProductCard from "../../components/SmallProductCard";
 import {
   FaBox,
   FaClock,
@@ -57,6 +59,8 @@ const ProductDetails = () => {
   const [comment, setComment] = useState("");
 
   const { data: product, isLoading, refetch, error } = useGetProductDetailsQuery(productId);
+
+  const { data: relatedProducts, isLoading: loadingRelated, error: errorRelated } = useGetRelatedProductsQuery(productId);
 
   const { userInfo } = useSelector((state) => state.auth);
 
@@ -218,9 +222,8 @@ const ProductDetails = () => {
                   <button
                     onClick={addToCartHandler}
                     disabled={product.countInStock === 0}
-                    className={`w-full md:w-auto mx-auto lg:mx-0 py-3 px-10 rounded-xl font-semibold text-lg shadow-md transition ${
-                      product.countInStock === 0 ? "bg-gray-200 text-gray-400 cursor-not-allowed" : `bg-[${COLORS.golden}] text-[${COLORS.deepTeal}] hover:bg-[${COLORS.vibrantAqua}] hover:text-white`
-                    }`}
+                    className={`w-full md:w-auto mx-auto lg:mx-0 py-3 px-10 rounded-xl font-semibold text-lg shadow-md transition ${product.countInStock === 0 ? "bg-gray-200 text-gray-400 cursor-not-allowed" : `bg-[${COLORS.golden}] text-[${COLORS.deepTeal}] hover:bg-[${COLORS.vibrantAqua}] hover:text-white`
+                      }`}
                   >
                     Add To Cart
                   </button>
@@ -299,6 +302,21 @@ const ProductDetails = () => {
                   </ul>
                 </div>
               )}
+
+              <div className="mt-10">
+                <h3 className="text-xl font-bold mb-4" style={{ color: COLORS.deepTeal }}>Related Products</h3>
+                {loadingRelated ? (
+                  <Loader />
+                ) : errorRelated ? (
+                  <Message variant="danger">{errorRelated?.data?.message || errorRelated.message}</Message>
+                ) : (
+                  <div className="flex flex-wrap gap-4 justify-start">
+                    {relatedProducts?.map((p) => (
+                      <SmallProductCard key={p._id} product={p} />
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           </>
         )}
