@@ -1,13 +1,18 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 body {
-  background: #0f0f10;
-  color: #fff;
+  @apply bg-background text-textPrimary dark:bg-primary dark:text-background transition-colors duration-300;
+  font-family: 'Inter', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 input,
-textarea {
-  color: #000;
+textarea,
+select {
+  @apply bg-white dark:bg-[#152340] text-textPrimary dark:text-background border-zinc-200 dark:border-zinc-800 focus:ring-secondary dark:focus:ring-secondary focus:border-secondary dark:focus:border-secondary transition-colors duration-200;
 }
