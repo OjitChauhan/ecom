@@ -88,6 +88,20 @@ export const productApiSlice = apiSlice.injectEndpoints({
         body: { checked, radio },
       }),
     }),
+
+    getRelatedProducts: builder.query({
+      query: (id) => `${PRODUCT_URL}/${id}/related`,
+      keepUnusedDataFor: 5,
+    }),
+
+    getRecommendations: builder.query({
+      query: (favorites) => ({
+        url: `${PRODUCT_URL}/recommendations`,
+        method: "POST",
+        body: { favorites },
+      }),
+      keepUnusedDataFor: 5,
+    }),
   }),
 });
 
@@ -104,4 +118,6 @@ export const {
   useGetNewProductsQuery,
   useUploadProductImageMutation,
   useGetFilteredProductsQuery,
+  useGetRelatedProductsQuery,
+  useGetRecommendationsQuery,
 } = productApiSlice;

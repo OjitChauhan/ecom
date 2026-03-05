@@ -1,5 +1,6 @@
 import asyncHandler from "../middlewares/asyncHandler.js";
 import Product from "../models/productModel.js";
+import { getSimilarProducts } from "../utils/recommendationEngine.js";
 
 const addProduct = asyncHandler(async (req, res) => {
   try {
@@ -81,11 +82,11 @@ const fetchProducts = asyncHandler(async (req, res) => {
 
     const keyword = req.query.keyword
       ? {
-          name: {
-            $regex: req.query.keyword,
-            $options: "i",
-          },
-        }
+        name: {
+          $regex: req.query.keyword,
+          $options: "i",
+        },
+      }
       : {};
 
     const count = await Product.countDocuments({ ...keyword });
@@ -210,6 +211,76 @@ const filterProducts = asyncHandler(async (req, res) => {
   }
 });
 
+const fetchRelatedProducts = asyncHandler(async (req, res) => {
+  try {
+    const { id } = req.params;
+    const product = await Product.findById(id).populate("category");
+
+    if (product) {
+      // Fetch all products for analysis
+      // In a production app with millions of items, we would cache this or use a vector database
+      const allProducts = await Product.find({}).populate("category");
+
+      const related = getSimilarProducts(product, allProducts, 12);
+
+      res.json(related);
+    } else {
+      res.status(404);
+      throw new Error("Product not found");
+    }
+  } catch (error) {
+    console.error(error);
+    res.status(400).json(error.message);
+  }
+});
+
+const fetchRecommendations = asyncHandler(async (req, res) => {
+  try {
+    const { favorites } = req.body; // Array of product IDs
+
+    // Verify if we have favorites to base recommendations on
+    if (!favorites || favorites.length === 0) {
+      // Fallback: Return top rated products if no history
+      const products = await Product.find({}).sort({ rating: -1 }).limit(10);
+      return res.json(products);
+    }
+
+    // 1. Fetch full Favorite Product objects
+    const favoriteProducts = await Product.find({ _id: { $in: favorites } }).populate("category");
+
+    if (favoriteProducts.length === 0) {
+      const products = await Product.find({}).sort({ rating: -1 }).limit(10);
+      return res.json(products);
+    }
+
+    // 2. Create a "User Profile" (Combined Text) from favorites
+    const profileName = "User Profile";
+    const profileDescription = favoriteProducts.map(p => `${p.name} ${p.description} ${p.brand}`).join(" ");
+    const profileCategory = { name: favoriteProducts.map(p => p.category?.name).join(" ") };
+
+    const userProfile = {
+      _id: "user-profile", // Virtual ID
+      name: profileName,
+      description: profileDescription,
+      brand: "",
+      category: profileCategory
+    };
+
+    // 3. Fetch Candidate Products (All active products)
+    // Exclude the favorites from the candidates (don't recommend what they already like/have)
+    const allProducts = await Product.find({ _id: { $nin: favorites } }).populate("category");
+
+    // 4. Get Matches
+    const recommendations = getSimilarProducts(userProfile, allProducts, 10);
+
+    res.json(recommendations);
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Server Error" });
+  }
+});
+
 export {
   addProduct,
   updateProductDetails,
@@ -221,4 +292,6 @@ export {
   fetchTopProducts,
   fetchNewProducts,
   filterProducts,
+  fetchRelatedProducts,
+  fetchRecommendations,
 };
